@@ -86,10 +86,10 @@
   },
   "continuity_receipt_minted": false,
   "decision": "DENY",
-  "decision_hash": "96d651f531af6f1b8a1e86440d6d85d9984cca12cabb722606cf847af9849e98",
+  "decision_hash": "e95a43aef0be161bb026dd096733d31a624251bd9837c7dee8ffdf8b7ba38bdc",
   "decision_owner": "StegVerse-Labs/Governance",
   "deployment_authorized": false,
-  "evaluated_at": "2026-12-16T05:46:26.669585+00:00",
+  "evaluated_at": "2026-12-17T05:46:07.915171+00:00",
   "next_permitted_action": "repair failed gates and re-evaluate",
   "policy_id": "stegcore-release-policy-v1",
   "reasons": [
