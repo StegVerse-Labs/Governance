@@ -47,6 +47,19 @@ continuity_receipt_minted: false
 credential_escalation_authorized: false
 ```
 
+## Candidate already tagged (2026-12-25)
+
+`v0.1.0` was approved, tagged and followed up in August. Its tag points to the candidate commit `70bbb0eb8a5dec4f27ee7aca5cf09cdb17a924af`. The daily run kept evaluating the same candidate and failed, because a tag cannot be created twice.
+
+The decision is still `DENY`. The artifact now also records `candidate_state`:
+
+- `ALREADY_TAGGED_AT_CANDIDATE_COMMIT`: the tag resolves to the candidate commit, and the only failed gates are ones a tagged candidate cannot pass again (`tag_unique`, `release_still_unclaimed`, `version_matches_project`). The run passes and the issue is closed.
+- `OPEN`: everything else. A `DENY` still fails the run.
+
+StegCore is now at version 0.3.0. Evaluating it needs a new candidate request from StegCore.
+
+The sections above and below describe the August acquisition repair and are kept as history.
+
 ## Exact next actions
 
 1. Keep the release goal open while the acquisition boundary remains fail-closed.

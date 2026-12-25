@@ -63,11 +63,11 @@
         "contents": "write",
         "issues": "write"
       },
-      "reason": "KEEP_EXISTING_SURFACE_UNCHANGED (documented exception, writer): contents: write; it pushes the release-policy decision artifact to main with the run's github.token. Byte-unchanged.",
-      "verbatim_sha256": "7dd740a82ac09cfce1626dbc75f5720b4f6ef4c2431f8443bd2765ff57c33531",
+      "reason": "KEEP_EXISTING_SURFACE_UNCHANGED (documented exception, writer): contents: write; it pushes the release-policy decision artifact to main with the run's github.token. Triggers and permissions unchanged; the body was updated on 2026-12-25 so a candidate already tagged at its approved commit no longer fails the run.",
+      "verbatim_sha256": "be2c26492e8d512dadf422fe4e48a2d09f509c788f8739d324f31d404646e027",
       "exception": {
         "lifecycle": "release-policy decision writer",
-        "justification": "KEEP_EXISTING_SURFACE_UNCHANGED (documented exception, writer): contents: write; it pushes the release-policy decision artifact to main with the run's github.token. Byte-unchanged.",
+        "justification": "KEEP_EXISTING_SURFACE_UNCHANGED (documented exception, writer): contents: write; it pushes the release-policy decision artifact to main with the run's github.token. Triggers and permissions unchanged; the body was updated on 2026-12-25 so a candidate already tagged at its approved commit no longer fails the run.",
         "within_exception_ceiling": true
       }
     },
