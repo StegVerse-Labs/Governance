@@ -33,14 +33,21 @@ def project_version(pyproject: pathlib.Path) -> str:
     raise ValueError("project version not found")
 
 
-def tag_exists(repository_url: str, tag: str) -> bool:
+# Once a candidate is tagged these gates cannot pass again: the tag exists, the approval has been
+# used, and the project moves on to its next version.
+SPENT_GATES = {"tag_unique", "release_still_unclaimed", "version_matches_project"}
+
+
+def tag_target(repository_url: str, tag: str) -> str | None:
+    """The commit the tag points to, or None when the tag does not exist."""
     result = subprocess.run(
         ["git", "ls-remote", "--tags", repository_url, f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"],
         check=True,
         capture_output=True,
         text=True,
     )
-    return bool(result.stdout.strip())
+    refs = dict(reversed(line.split("\t", 1)) for line in result.stdout.splitlines() if "\t" in line)
+    return refs.get(f"refs/tags/{tag}^{{}}") or refs.get(f"refs/tags/{tag}")
 
 
 def main() -> int:
@@ -102,15 +109,24 @@ def main() -> int:
     check("readiness_downstream", readiness_gates.get("downstream_verification") == "pass", readiness_gates.get("downstream_verification"))
     check("release_still_unclaimed", readiness.get("release_permitted") is False and readiness.get("tag_permitted") is False, {"release_permitted": readiness.get("release_permitted"), "tag_permitted": readiness.get("tag_permitted")})
 
+    target = None
     try:
-        exists = tag_exists(args.repository_url, tag)
-        check("tag_unique", not exists, {"tag": tag, "exists": exists})
+        target = tag_target(args.repository_url, tag)
+        check("tag_unique", target is None, {"tag": tag, "exists": target is not None, "target_commit": target})
     except Exception as exc:
         check("tag_unique", False, {"error": str(exc)})
 
     failed = [name for name, result in checks.items() if result["status"] != "pass"]
     decision = "ALLOW" if not failed else "DENY"
     reasons = ["all independent release-policy gates passed"] if not failed else [f"failed gate: {name}" for name in failed]
+    # The decision stays DENY: the tag may not be created twice. The state says there is nothing to repair.
+    already_tagged = target is not None and target == candidate.get("stegcore_commit") and set(failed) <= SPENT_GATES
+    if decision == "ALLOW":
+        next_action = "create annotated tag only"
+    elif already_tagged:
+        next_action = f"none; {tag} already exists at the candidate commit; file a new candidate for a new version"
+    else:
+        next_action = "repair failed gates and re-evaluate"
 
     artifact: dict[str, Any] = {
         "artifact_type": "governance.release_decision",
@@ -122,10 +138,11 @@ def main() -> int:
         "candidate_tag": tag,
         "candidate_commit": candidate.get("stegcore_commit"),
         "decision": decision,
+        "candidate_state": "ALREADY_TAGGED_AT_CANDIDATE_COMMIT" if already_tagged else "OPEN",
         "checks": checks,
         "reasons": reasons,
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
-        "next_permitted_action": "create annotated tag only" if decision == "ALLOW" else "repair failed gates and re-evaluate",
+        "next_permitted_action": next_action,
         "authority_boundary": policy.get("authority_boundary"),
         "release_created": False,
         "tag_created": False,
@@ -135,8 +152,8 @@ def main() -> int:
     artifact["decision_hash"] = canonical_hash(artifact)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(artifact, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"{decision}: {', '.join(reasons)}")
-    return 0 if decision == "ALLOW" else 1
+    print(f"{decision} ({artifact['candidate_state']}): {', '.join(reasons)}")
+    return 0 if decision == "ALLOW" or already_tagged else 1
 
 
 if __name__ == "__main__":
