@@ -349,6 +349,11 @@
      "name": "Validate KnowledgeVault GDR persistence boundary",
      "run_file": "tools/tasks/steps/validate_governance.validate/02-validate-knowledgevault-gdr-persistence-boundary.sh",
      "run_sha256": "0e7462556ba5b7954b3a86640080702a5de6ab3599098b168228dcbba1966c79"
+    },
+    {
+     "name": "Test the StegCore release evaluator",
+     "run_file": "tools/tasks/steps/validate_governance.validate/03-test-stegcore-release-evaluator.sh",
+     "run_sha256": "bb734b4c2aab0eb67212d59b420a6e9a268738f4e937b56cd44e8cfb21c31795"
     }
    ],
    "artifacts": [],

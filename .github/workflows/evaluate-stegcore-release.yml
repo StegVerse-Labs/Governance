@@ -100,6 +100,7 @@ jobs:
               'candidate_tag': None,
               'candidate_commit': None,
               'decision': 'FAIL-CLOSED',
+              'candidate_state': 'UNKNOWN',
               'checks': {
                   'evidence_acquisition': {
                       'status': 'fail',
@@ -130,6 +131,7 @@ jobs:
         id: decision
         run: |
           echo "decision=$(python -c "import json; print(json.load(open('evidence/stegcore-release-decision.json'))['decision'])")" >> "$GITHUB_OUTPUT"
+          echo "state=$(python -c "import json; print(json.load(open('evidence/stegcore-release-decision.json'))['candidate_state'])")" >> "$GITHUB_OUTPUT"
 
       - name: Validate decision artifact boundary
         run: |
@@ -164,9 +166,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DECISION: ${{ steps.decision.outputs.decision }}
+          STATE: ${{ steps.decision.outputs.state }}
         run: |
           TITLE="[release-policy] StegCore v0.1.0"
-          BODY="Independent Governance release-policy decision: ${DECISION}. Durable artifact: evidence/stegcore-release-decision.json. An ALLOW permits only creation of the declared annotated tag; it does not create the tag, release, deployment, continuity receipt, or execution authority."
+          BODY="Independent Governance release-policy decision: ${DECISION}. Candidate state: ${STATE}. Durable artifact: evidence/stegcore-release-decision.json. An ALLOW permits only creation of the declared annotated tag; it does not create the tag, release, deployment, continuity receipt, or execution authority."
           NUMBER="$(gh issue list --state all --search 'StegCore v0.1.0 in:title' --json number --jq '.[0].number // empty')"
           if [ -n "$NUMBER" ]; then
             gh issue edit "$NUMBER" --body "$BODY"
@@ -175,6 +178,10 @@ jobs:
           fi
           if [ "$DECISION" = "ALLOW" ]; then
             gh issue close "$NUMBER" --reason completed --comment "All independent release-policy gates passed. Tag creation remains a separate bounded action."
+          elif [ "$STATE" = "ALREADY_TAGGED_AT_CANDIDATE_COMMIT" ]; then
+            if [ "$(gh issue view "$NUMBER" --json state --jq .state)" = "OPEN" ]; then
+              gh issue close "$NUMBER" --reason completed --comment "This candidate is already tagged at its approved commit. The decision stays DENY because the tag cannot be created twice; nothing is left to repair."
+            fi
           else
             gh issue reopen "$NUMBER" >/dev/null 2>&1 || true
           fi
@@ -186,5 +193,5 @@ jobs:
           echo "No release, tag, deployment, receipt, or execution authority is granted."
 
       - name: Fail workflow on explicit denied decision
-        if: steps.decision.outputs.decision == 'DENY'
+        if: steps.decision.outputs.decision == 'DENY' && steps.decision.outputs.state != 'ALREADY_TAGGED_AT_CANDIDATE_COMMIT'
         run: exit 1
